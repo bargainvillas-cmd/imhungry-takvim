@@ -9,7 +9,7 @@ nav button,button,button[aria-pressed=true],footer a,.red,article span,article .
 button[aria-pressed=true]{color:var(--accent);border-color:#cf4028;box-shadow:0 4px 12px #c931181c}
 button,.red{color:var(--accent)}nav button{color:#39251e}
 article span{display:inline-flex;align-items:center;justify-content:center;min-height:32px;width:154px;padding:4px;color:#ac311a;font-weight:600}
-article .row>img{flex:none}article span.ok,article span.ready{background:#fff}article span.ok{color:#14744f}article span.ready{color:#965305}
+article .row>img{flex:none}article .row>img.dp{height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:14px;align-self:start}article span.ok,article span.ready{background:#fff}article span.ok{color:#14744f}article span.ready{color:#965305}
 h3{margin:4px 0 10px}footer{gap:8px;margin-top:16px}
 footer a{padding:5px 2px;min-width:0}footer a img{width:18px;height:18px;object-fit:contain;border-radius:0}
 footer a:last-child img{width:21px}
@@ -83,7 +83,8 @@ let list=data.filter(x=>x.day>=key(a)&&x.day<=key(b))
 q('main').innerHTML=list.length?'':'<p>Bu dönemde planlı tarif yok.</p>'
 for(let x of list){
 let el=document.createElement('article')
-el.innerHTML='<div class="row">'+(x.image?'<img src="ekmek-fon.png" alt="Ev ekmeği">':'<div class="symbol"><svg viewBox="0 0 32 32"><path d="'+(x.audio?'M12 7a4 4 0 018 0v10a4 4 0 01-8 0zM7 16a9 9 0 0018 0M16 25v4M12 29h8':'M4 19a12 12 0 0124 0zM2 23h28M16 7V4M14 4h4M9 15q1-3 4-4')+'"/></svg></div>')+'<div><time></time><h3></h3><span></span></div></div>'
+el.innerHTML='<div class="row">'+(x.image?'<img src="ekmek-fon.png" alt="Ev ekmeği">':Object.hasOwn(dishPhotos,x.title)?'<img class="dp" alt="">':'<div class="symbol"><svg viewBox="0 0 32 32"><path d="'+(x.audio?'M12 7a4 4 0 018 0v10a4 4 0 01-8 0zM7 16a9 9 0 0018 0M16 25v4M12 29h8':'M4 19a12 12 0 0124 0zM2 23h28M16 7V4M14 4h4M9 15q1-3 4-4')+'"/></svg></div>')+'<div><time></time><h3></h3><span></span></div></div>'
+let dp=el.querySelector('img.dp');if(dp)dp.src=dishPhotos[x.title]
 el.querySelector('time').textContent=fmt(dt(x.day))+' · '+(x.live?'Yayımlandı':x.time.replace(':','.'))
 el.querySelector('h3').textContent=x.title
 let tag=el.querySelector('span');tag.textContent=x.status;tag.className=x.live?'ok':x.status==='Tarif Bekleniyor'?'':'ready'
