@@ -66,7 +66,7 @@ function icon(path){return '<svg aria-hidden="true" class="mini" viewBox="0 0 16
 const cal='M3 3h10q1.5 0 1.5 1.5V13q0 1.5-1.5 1.5H3q-1.5 0-1.5-1.5V4.5Q1.5 3 3 3ZM5 1.5v3M11 1.5v3M2 6.5h12'
 tabs.forEach((b,i)=>b.insertAdjacentHTML('afterbegin',icon(cal+['M6 10h4','M4.5 10h.3M8 10h.3M11.5 10h.3','M5 9h.2M8 9h.2M11 9h.2M5 12h.2M8 12h.2M11 12h.2'][i])))
 const mic='M6 3.5a2 2 0 014 0v4a2 2 0 01-4 0ZM3 7.5a5 5 0 0010 0M8 13v2'
-q('#send').insertAdjacentHTML('afterbegin',icon(mic))
+
 function refreshDate(){
  const el=q('#currentDate'),now=new Date(),zone='Europe/Istanbul'
  el.dateTime=now.toLocaleDateString('sv-SE',{timeZone:zone})
