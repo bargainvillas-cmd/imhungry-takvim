@@ -132,7 +132,7 @@ function reminders(){
 }
 q('#bell').onclick=()=>{reminders();q('#alerts').showModal()}
 let loading=false,recordUrl='',recordDay=''
-const BRIDGE='https://script.google.com/macros/s/AKfycbPLACEHOLDER/exec'
+const BRIDGE='https://script.google.com/macros/s/AKfycbyAltcz0v06qFk6eq8wGR5OZLK_8tyxY5gqMthM1MMb645cnmaDvFmYYBmekU_3rc-g/exec'
 function getKey(){try{let h=new URLSearchParams(location.hash.slice(1)).get('k');if(h){localStorage.setItem('ih_k',h);history.replaceState(null,'',location.pathname+location.search)}return localStorage.getItem('ih_k')||''}catch{return ''}}
 getKey()
 async function sync(){
@@ -149,7 +149,7 @@ async function sync(){
  let r=await res.json()
  if(r.error==='yetkisiz'){try{localStorage.removeItem('ih_k')}catch{};q('#stamp').textContent='Özel bağlantı geçersiz. Yeni bağlantı isteyin.';return}
  recordUrl=dailyLink(r.voice);recordDay=r.day
- if(r.photos&&typeof r.photos==='object')Object.assign(dishPhotos,r.photos)
+ if(!window.photosLoaded){window.photosLoaded=1;fetch(BRIDGE,{method:'POST',body:k+'|f',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer'}).then(x=>x.json()).then(j=>{if(j&&j.photos){Object.assign(dishPhotos,j.photos);try{show();upcoming();reminders()}catch(e){}}}).catch(()=>{window.photosLoaded=0})}
  if(!Array.isArray(r.items))throw Error()
  if(JSON.stringify(data)!==JSON.stringify(r.items)){data=r.items;show();upcoming();reminders()}
  q('#stamp').textContent='Son güncelleme · '+r.stamp
