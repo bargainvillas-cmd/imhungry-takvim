@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Tarifimi Okuyorum</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#A31D12">
+<link rel="apple-touch-icon" href="../icon-192.png">
 <style>
 @font-face{font-family:Mont;src:url(mont.ttf);font-weight:100 900}
 :root{--bg:#fffcf8;--ink:#33170f;--mut:#70594c;--red1:#e8432b;--red2:#a31d12;--grn1:#25b85a;--grn2:#0d7a37;--line:#edd8c8;--hi:#f6d9cf;--r:14px;--s:12px;--btn:52px}
@@ -55,7 +58,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <p id="status" role="status" aria-live="polite">Hazırlanıyor…</p>
 
 <div id="prompter" tabindex="0" role="region" aria-label="Okunacak metin"><div id="text"></div></div>
-<textarea id="paste" hidden placeholder="Metni buraya yapıştır"></textarea>
+<textarea id="paste" hidden placeholder="Tarifin metnini buraya yapıştır" aria-label="Tarif metni"></textarea>
+<div class="row" id="pastebar" hidden><button id="go" class="green"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Prompter’a Geç</span></button></div>
+<button id="edit" class="soft" hidden style="max-width:340px">Metni Düzenle</button>
 
 <div id="clock" aria-live="off">00:00 <small>/ 05:00</small></div>
 <div id="meter" aria-hidden="true"><i id="lvl"></i></div>
@@ -78,6 +83,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <a class="btn soft" id="dlwav" download>.wav indir</a>
 <a class="btn soft" id="dlraw" download>Ham dosya</a>
 </div>
+<button id="again" class="soft" hidden style="max-width:340px">Yeni Tarif Kaydet</button>
 <small class="hint" id="hint">Ekran açık kalır. Kayıt en fazla 5 dakika. Duraklatınca süre durur.</small>
 </main>
 
@@ -89,7 +95,11 @@ const qs=new URLSearchParams(location.search);
 const LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
 const API=(LOCAL&&qs.get('api'))||DEFAULT_API;
 const MAX_SEC=(LOCAL&&+qs.get('max'))||300, WARN_SEC=MAX_SEC-30, MAX_BYTES=12000000;
-const key=(location.hash.slice(1)||'').trim();
+let key=(location.hash.slice(1)||'').trim();
+try{
+ if(key){localStorage.setItem('imhKey',key);history.replaceState(null,'',location.pathname+location.search)}
+ else key=localStorage.getItem('imhKey')||'';
+}catch{}
 
 /* ===== Yardımcılar ===== */
 const $=id=>document.getElementById(id);
@@ -260,7 +270,7 @@ async function call(payload,ms){
 }
 async function send(){
  if(busy||!blob)return;
- if(!key){st('Bugünkü tarif bağlantısından aç.','warn');return}
+ if(!key){st('Kurulum bağlantısını bir kez aç.','warn');return}
  busy=true;$('send').disabled=true;$('start').disabled=true;$('prog').hidden=false;
  st('Tarifin gönderiliyor. Lütfen bekle…');
  let last='';
@@ -283,11 +293,11 @@ async function send(){
 }
 async function done(bytes){
  busy=false;$('prog').hidden=true;
- $('send').hidden=true;$('listen').pause();$('alt').hidden=true;
+ $('send').hidden=true;$('listen').pause();$('alt').hidden=true;$('again').hidden=false;$('edit').hidden=true;
  await DB.clear().catch(()=>{});blob=null;
  $('start').hidden=true;$('listen').hidden=true;
  st('✓ Tarifin alındı, Melek. Teşekkürler! ('+Math.round(bytes/1024)+' KB)','ok');
- $('hint').textContent='Bu ekranı kapatabilirsin.';
+ $('hint').textContent='İstediğin zaman yeni bir tarif kaydedebilirsin.';
 }
 function fail(why){
  busy=false;$('prog').hidden=true;$('send').disabled=false;$('start').disabled=false;
@@ -352,16 +362,36 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('beforeunload',e=>{if(state==='rec'||state==='pause'||(blob&&!busy)){e.preventDefault();e.returnValue=''}});
 
+const DRAFT='imhDraft';
+function showPaste(){
+ $('paste').hidden=false;$('pastebar').hidden=false;$('prompter').hidden=true;$('edit').hidden=true;
+ $('tune').hidden=true;$('start').disabled=true;
+ $('go').disabled=!($('paste').value.trim().split(/\s+/).filter(Boolean).length>=3);
+}
+function showPrompter(){
+ tokenize($('paste').value);
+ $('paste').hidden=true;$('pastebar').hidden=true;$('prompter').hidden=false;$('tune').hidden=false;
+ $('edit').hidden=false;$('start').disabled=!words.length;
+ st('Hazır olunca Kayda Başla’ya dokun. Okuma yazıyla birlikte akar.');
+}
+$('paste').oninput=()=>{
+ try{localStorage.setItem(DRAFT,$('paste').value)}catch{}
+ $('go').disabled=!($('paste').value.trim().split(/\s+/).filter(Boolean).length>=3);
+};
+$('go').onclick=showPrompter;
+$('edit').onclick=()=>{if(state==='idle'||state==='ready')showPaste()};
+$('again').onclick=()=>{try{localStorage.removeItem(DRAFT)}catch{}location.reload()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
  setUI('idle');
  const rec2=await recover();
  const ok=await loadText();
- if(!ok){
-  $('paste').hidden=false;$('prompter').hidden=true;
-  if(!rec2)st(key?'Bugünün metni henüz hazır değil. Aşağıya yapıştırabilirsin.':'Bugünkü tarif bağlantısından aç.','warn');
-  $('paste').oninput=()=>{tokenize($('paste').value);$('start').disabled=!words.length};
-  $('start').disabled=true;
- }else if(!rec2){st('Hazır olunca Kayda Başla’ya dokun. Okuma yazıyla birlikte akar.')}
+ if(ok){$('paste').value=words.join(' ');$('edit').hidden=false;if(!rec2)st('Hazır olunca Kayda Başla’ya dokun. Okuma yazıyla birlikte akar.')}
+ else{
+  let d='';try{d=localStorage.getItem(DRAFT)||''}catch{}
+  $('paste').value=d;showPaste();
+  if(!rec2)st(key?'Tarifin metnini yapıştır, sonra Prompter’a Geç’e dokun.':'Kurulum bağlantısını bir kez aç.','warn');
+ }
 })();
 </script>
 </body>
