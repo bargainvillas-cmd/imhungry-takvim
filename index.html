@@ -53,8 +53,8 @@ header{gap:8px;white-space:nowrap}header strong,.headDate time{color:inherit;lin
 @media(max-width:375px){#tasks p.dish{grid-template-columns:56px minmax(0,1fr);column-gap:5px}#tasks .dish img{width:56px;height:60px}#tasks .dish .when{grid-template-columns:76px 10px 76px}#tasks time{font-size:12px;gap:3px}#tasks b{font-size:13px}}
 /* durum+tarih+baslik ortak sol eksen (olculdu: murekkep 133.4px, bosluk 8/8) */
 article .row>div{--ax:11px}
-article .row time{display:block;line-height:16px;margin:0 0 8px;padding-left:calc(var(--ax) + 1px)}
-article .row h3{margin:0 0 8px;line-height:20px;padding-left:calc(var(--ax) - 1px)}
+article .row time{display:block;line-height:16px;margin:0 0 8px;padding-left:var(--ax)}
+article .row h3{margin:0 0 8px;line-height:20px;padding-left:var(--ax)}
 article .row span{justify-content:flex-start;padding:4px 10px}
 </style>
 <header><img src="logo-ref.jpg" alt=""><strong>I Am Hungry</strong><div class="headDate"><time id="currentDate"></time><button id="bell" aria-label="Bildirimler"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 4 1 5 2 7H3c1-2 2-3 2-7ZM10 20a2.4 2.4 0 0 0 4 0M12 2v1"/></svg></button></div></header>
@@ -95,8 +95,11 @@ el.querySelector('h3').textContent=x.title
 let tag=el.querySelector('span');tag.textContent=x.status;tag.className=x.live?'ok':x.status==='Tarif Bekleniyor'?'':'ready'
 tag.insertAdjacentHTML('afterbegin',icon(x.audio&&!x.live?mic:'M14.5 8A6.5 6.5 0 1 1 1.5 8a6.5 6.5 0 1 1 13 0'+(x.live?'M5 8l2 2 4-4':'M8 4.5V8l2.5 1.5')))
 if(x.links.length){let f=document.createElement('footer');for(let [n,u] of x.links){let l=document.createElement('a');l.href=u;l.textContent=n;let logo=new Image();logo.alt="";logo.src=logos[n];l.prepend(logo);f.append(l)}el.append(f)}
-q('main').append(el)
-}}
+q('main').append(el);inkFix(el)
+}document.fonts.ready.then(()=>document.querySelectorAll('main article').forEach(inkFix))}
+function inkFix(a){/* tarih ve baslik: ilk harfin gercek murekkep kenari, durum dugmesindeki ikonla ayni eksende */
+let cv=inkFix.c||(inkFix.c=document.createElement('canvas').getContext('2d'))
+for(let e of a.querySelectorAll('.row time,.row h3')){let cs=getComputedStyle(e);cv.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;let m=cv.measureText(e.textContent.trim().charAt(0));e.style.paddingLeft=(11+m.actualBoundingBoxLeft)+'px'}}
 tabs.forEach((t,i)=>t.onclick=()=>{mode=i;d=dt(today);show()})
 function move(i){if(mode===2)d.setUTCMonth(d.getUTCMonth()+i,1);else d.setUTCDate(d.getUTCDate()+i*(mode?7:1));show()}
 q('#prev').onclick=()=>move(-1);q('#after').onclick=()=>move(1);function setSend(){q('#send').href=recordUrl&&recordDay===today?recordUrl:'#'}
