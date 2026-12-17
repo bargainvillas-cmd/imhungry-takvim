@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Tarifimi Okuyorum</title>
+<style>
+@font-face{font-family:Mont;src:url(mont.ttf);font-weight:100 900}
+:root{--bg:#fffcf8;--ink:#33170f;--mut:#70594c;--red1:#e8432b;--red2:#a31d12;--grn1:#25b85a;--grn2:#0d7a37;--line:#edd8c8;--hi:#f6d9cf;--r:14px;--s:12px;--btn:52px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Mont,Arial,sans-serif;text-align:center}
+main{max-width:480px;margin:0 auto;padding:12px 16px 24px;display:flex;flex-direction:column;align-items:center;gap:var(--s)}
+header{display:flex;flex-direction:column;align-items:center;gap:4px}
+#logo{width:48px;height:48px;border-radius:50%;display:block}
+h1{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.5px}
+.brand{color:#af2a16;font-weight:700;font-size:13px}
+#status{margin:0;min-height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;max-width:340px}
+#status.warn{color:#992117}#status.ok{color:#16603b}
+#prompter{position:relative;width:100%;height:42vh;min-height:220px;max-height:380px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:#fff;text-align:left}
+#text{padding:44% 16px;font-size:var(--fs,24px);line-height:1.55;font-weight:600;scroll-behavior:auto}
+#prompter{overflow-y:auto;scrollbar-width:none}#prompter::-webkit-scrollbar{display:none}
+.w{display:inline;padding:1px 2px;border-radius:6px;color:#7d695d;transition:color .15s}
+.w.done{color:#7d695d}.w.next{color:var(--ink)}.w.cur{color:var(--ink);background:var(--hi)}
+#paste{width:100%;min-height:160px;font:inherit;font-size:15px;padding:13px;border-radius:var(--r);border:1px solid #dec4b7}
+#clock{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#clock small{font-size:14px;color:var(--mut);font-weight:600}
+#meter{width:100%;max-width:340px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#25b85a,#e8b02b 70%,#e8432b);transition:width .08s}
+.row{display:flex;gap:10px;width:100%;max-width:340px}
+.row>*{flex:1}
+button,a.btn{font:inherit;font-weight:700;font-size:15px;min-height:var(--btn);padding:0 14px;border:0;border-radius:var(--r);color:#fff;background:linear-gradient(145deg,var(--red1),var(--red2));box-shadow:0 6px 12px #76220c29;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;width:100%;text-decoration:none}
+button.green{background:linear-gradient(145deg,var(--grn1),var(--grn2));box-shadow:0 6px 12px #0d7a3740}
+button.soft,a.soft{color:#a31d12;background:#fff;border:1px solid #dec4b7;box-shadow:none}
+button:disabled{opacity:.5}
+[hidden]{display:none!important}
+.tune{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:340px;font-size:13px;color:var(--mut);font-weight:600}
+.tune input[type=range]{flex:1;accent-color:#bc2c19;min-width:0}
+.tune button{width:44px;min-height:44px;padding:0;font-size:15px;flex:none}
+audio{width:100%;max-width:340px}
+progress{width:100%;max-width:340px;accent-color:#bc2c19}
+small.hint{color:var(--mut);font-size:12px;max-width:340px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+<img id="logo" src="logo.jpg" alt="I am Hungry">
+<span class="brand">I am Hungry • Melek’in Mutfağı</span>
+<h1>Tarifimi Okuyorum</h1>
+</header>
+
+<p id="status" role="status" aria-live="polite">Hazırlanıyor…</p>
+
+<div id="prompter" tabindex="0" role="region" aria-label="Okunacak metin"><div id="text"></div></div>
+<textarea id="paste" hidden placeholder="Metni buraya yapıştır"></textarea>
+
+<div id="clock" aria-live="off">00:00 <small>/ 05:00</small></div>
+<div id="meter" aria-hidden="true"><i id="lvl"></i></div>
+
+<div class="tune" id="tune">
+<span>Hız</span><input id="wpm" type="range" min="60" max="130" value="90" aria-label="Okuma hızı"><output id="wpmv">90</output>
+<button class="soft" id="fm" aria-label="A− Yazıyı küçült">A−</button><button class="soft" id="fp" aria-label="A+ Yazıyı büyüt">A+</button>
+</div>
+
+<button id="start"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg><span>Kayda Başla</span></button>
+<div class="row" id="live" hidden>
+<button id="pause" class="soft"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Duraklat</span></button>
+<button id="stop"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Bitir</span></button>
+</div>
+
+<audio id="listen" controls hidden></audio>
+<progress id="prog" hidden aria-label="Gönderiliyor"></progress>
+<button id="send" class="green" hidden><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3z"/></svg><span>Tarifimi Gönder</span></button>
+<div class="row" id="alt" hidden>
+<a class="btn soft" id="dlwav" download>.wav indir</a>
+<a class="btn soft" id="dlraw" download>Ham dosya</a>
+</div>
+<small class="hint" id="hint">Ekran açık kalır. Kayıt en fazla 5 dakika. Duraklatınca süre durur.</small>
+</main>
+
+<script>
+'use strict';
+/* ===== Ayarlar ===== */
+const DEFAULT_API='https://script.google.com/macros/s/AKfycbxwDtdPIC2QbuF4SeaTVRMNXK_7-c6fmkunPhiO9EeDU3mfAMIxqjZQz74gy181-Mha/exec';
+const qs=new URLSearchParams(location.search);
+const LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
+const API=(LOCAL&&qs.get('api'))||DEFAULT_API;
+const MAX_SEC=(LOCAL&&+qs.get('max'))||300, WARN_SEC=MAX_SEC-30, MAX_BYTES=12000000;
+const key=(location.hash.slice(1)||'').trim();
+
+/* ===== Yardımcılar ===== */
+const $=id=>document.getElementById(id);
+const st=(t,c)=>{const e=$('status');e.textContent=t;e.className=c||''};
+const mmss=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=crypto.getRandomValues(new Uint8Array(1))[0]&15;return(c==='x'?n:n&3|8).toString(16)});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ===== IndexedDB: parça yedeği ===== */
+const DB={
+ open(){return new Promise((ok,no)=>{const q=indexedDB.open('melek-ses2',1);q.onupgradeneeded=()=>{q.result.createObjectStore('chunks');q.result.createObjectStore('meta')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
+ async put(store,k,v){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction(store,'readwrite');t.objectStore(store).put(v,k);t.oncomplete=()=>{db.close();ok()};t.onerror=()=>no(t.error)})},
+ async all(store){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction(store,'readonly'),s=t.objectStore(store),keys=s.getAllKeys(),vals=s.getAll();t.oncomplete=()=>{db.close();ok(keys.result.map((k,i)=>[k,vals.result[i]]))};t.onerror=()=>no(t.error)})},
+ async clear(){const db=await this.open();return new Promise((ok)=>{const t=db.transaction(['chunks','meta'],'readwrite');t.objectStore('chunks').clear();t.objectStore('meta').clear();t.oncomplete=()=>{db.close();ok()};t.onerror=()=>ok()})}
+};
+
+/* ===== Prompter ===== */
+let words=[],ends=[],sentStart=[],cur=-1;
+function tokenize(text){
+ const raw=text.replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+ words=raw;const box=$('text');box.textContent='';
+ raw.forEach((w,i)=>{const s=document.createElement('span');s.className='w next';s.textContent=w;s.dataset.i=i;box.append(s,' ')});
+ sentStart=[];let begin=true;
+ raw.forEach((w,i)=>{if(begin){sentStart.push(i);begin=false}if(/[.!?…]["”')]*$/.test(w))begin=true});
+ cur=-1;buildSchedule();
+}
+function buildSchedule(){
+ const base=60/(+$('wpm').value);let t=0;ends=[];
+ words.forEach(w=>{
+  t+=base*(0.65+Math.min(w.replace(/[^\p{L}\p{N}]/gu,'').length,12)/12*0.7);
+  if(/[,;:]$/.test(w))t+=0.25;else if(/[.!?…]["”')]*$/.test(w))t+=0.6;
+  ends.push(t);
+ });
+}
+function setCur(i){
+ const all=[...$('text').querySelectorAll('.w')];
+ all.forEach((s,k)=>{s.className='w '+(k<i?'done':k===i?'cur':'next')});
+ cur=i;
+ const el=all[i];
+ if(el){const p=$('prompter');const target=el.offsetTop-p.clientHeight*0.38;p.scrollTo({top:Math.max(0,target),behavior:'smooth'})}
+}
+let promptT=0;       // okuma saati (sn), yalnız kayıt akarken ilerler
+function posAt(t){let i=ends.findIndex(e=>t<e);return i<0?words.length:i}
+function rewindToSentence(){
+ if(cur<0)return;
+ let s=0;for(const b of sentStart){if(b<=cur)s=b;else break}
+ if(s===cur){const k=sentStart.indexOf(s);if(k>0)s=sentStart[k-1]}
+ promptT=s>0?ends[s-1]:0;setCur(s);
+}
+
+/* ===== Kayıt durumu ===== */
+let stream,rec,ctx,an,wake=null,state='idle',recSec=0,lastTick=0,raf=0;
+let okFrames=0,parts=[],sessionId='',mimeBase='',blob=null,loudFrames=0,clipFrames=0,quietFrames=0,sendId='',busy=false;
+const CAND=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'];
+
+function setUI(s){
+ state=s;
+ $('start').hidden=!(s==='idle'||s==='ready');
+ $('live').hidden=!(s==='rec'||s==='pause');
+ $('pause').querySelector('span').textContent=s==='pause'?'Devam Et':'Duraklat';
+ $('tune').hidden=s==='rec'||s==='pause'||s==='count';
+ $('send').hidden=!(s==='ready'||s==='fail');
+ $('listen').hidden=!(s==='ready'||s==='fail');
+ $('alt').hidden=!(s==='fail'||s==='ready');
+ $('prompter').hidden=false;
+}
+async function lockScreen(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch{}}
+function unlockScreen(){try{wake?.release()}catch{}wake=null}
+
+function loop(){
+ if(state!=='rec'){return}
+ const now=performance.now(),dt=(now-lastTick)/1000;lastTick=now;
+ recSec+=dt;promptT+=dt;
+ $('clock').innerHTML=mmss(recSec)+' <small>/ 05:00</small>';
+ const p=posAt(promptT);if(p!==cur&&p<=words.length)setCur(Math.min(p,words.length-1));
+ meter();
+ if(recSec>=WARN_SEC&&recSec<MAX_SEC)st('Süre bitmek üzere: '+Math.ceil(MAX_SEC-recSec)+' sn kaldı.','warn');
+ if(recSec>=MAX_SEC){finish('Süre doldu (5 dk).');return}
+ raf=requestAnimationFrame(loop);
+}
+function meter(){
+ if(!an)return;
+ const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);
+ let pk=0,sum=0;for(const v of b){const a=Math.abs(v);if(a>pk)pk=a;sum+=v*v}
+ const rms=Math.sqrt(sum/b.length);
+ $('lvl').style.width=Math.min(100,Math.round(rms*400))+'%';
+ if(pk>=0.99){clipFrames+=1}
+ if(rms<0.008){quietFrames+=1}else quietFrames=0;
+ if(clipFrames&&clipFrames%20===1&&pk>=0.99)st('Ses çok yüksek. Telefonu biraz uzaklaştır.','warn');
+ else if(quietFrames===180)st('Ses duyulmuyor. Mikrofona yaklaşarak konuş.','warn');
+ if(rms>=0.02&&pk<0.9&&$('status').className==='warn'&&recSec<WARN_SEC){if(++okFrames>=60){okFrames=0;st('Kayıt sürüyor.')}}else if(!(rms>=0.02&&pk<0.9))okFrames=0;
+}
+
+async function begin(){
+ if(busy)return;
+ if(!words.length){st('Önce metin gerekli.','warn');return}
+ if(blob&&!confirm('Yeni kayıt, mevcut kaydın yerini alacak. Devam edilsin mi?'))return;
+ st('Mikrofon izni bekleniyor…');$('start').disabled=true;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('destek');
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
+  ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+  an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
+ }catch(e){
+  $('start').disabled=false;
+  st(e&&e.name==='NotAllowedError'?'Mikrofon izni kapalı. Chrome’da site ayarlarından izin ver.':'Mikrofon açılamadı. Chrome ile aç.','warn');return;
+ }
+ await lockScreen();
+ mimeBase='';const mt=CAND.find(t=>MediaRecorder.isTypeSupported?.(t));
+ rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});
+ sessionId=uuid();parts=[];blob=null;clipFrames=0;quietFrames=0;recSec=0;promptT=0;
+ await DB.clear().catch(()=>{});
+ await DB.put('meta','session',{id:sessionId,started:Date.now(),mime:rec.mimeType||mt||'',done:false}).catch(()=>{});
+ let idx=0;
+ rec.ondataavailable=e=>{if(!e.data.size)return;parts.push(e.data);const k=idx++;DB.put('chunks',String(k).padStart(6,'0'),e.data).catch(()=>{})};
+ rec.onerror=()=>finish('Kayıt kesildi. Elindeki bölüm kurtarıldı.');
+ // 3-2-1
+ setUI('count');$('start').hidden=true;$('start').disabled=false;
+ $('listen').hidden=true;$('send').hidden=true;$('alt').hidden=true;
+ for(let n=3;n>=1;n-=1){st(String(n)+'…');await sleep(1000)}
+ tokenize($('paste').hidden?words.join(' '):$('paste').value);setCur(0);
+ rec.start(1000);lastTick=performance.now();setUI('rec');st('Kayıt sürüyor. Şimdi okuyabilirsin.');
+ raf=requestAnimationFrame(loop);
+}
+function pauseResume(){
+ if(state==='rec'){
+  rec.pause();setUI('pause');st('Duraklatıldı. Hazır olunca Devam Et’e bas.');cancelAnimationFrame(raf);
+ }else if(state==='pause'){
+  rec.resume();rewindToSentence();lastTick=performance.now();setUI('rec');st('Kayıt sürüyor. Bir cümle geriden devam ediyorsun.');raf=requestAnimationFrame(loop);
+ }
+}
+async function finish(msg){
+ if(state!=='rec'&&state!=='pause')return;
+ cancelAnimationFrame(raf);
+ const r=rec;
+ await new Promise(ok=>{r.onstop=ok;try{r.state!=='inactive'?r.stop():ok()}catch{ok()}});
+ stream?.getTracks().forEach(t=>t.stop());ctx?.close().catch(()=>{});ctx=null;an=null;unlockScreen();
+ mimeBase=((r.mimeType||parts[0]?.type||'audio/webm')+'').split(';')[0];
+ if(!parts.length){st('Kayıt alınamadı. Tekrar dene.','warn');setUI('idle');return}
+ blob=new Blob(parts,{type:mimeBase});
+ await DB.put('meta','session',{id:sessionId,started:Date.now(),mime:mimeBase,done:true}).catch(()=>{});
+ sendId=uuid();
+ showPreview(msg);
+}
+function showPreview(msg){
+ if($('listen').src)URL.revokeObjectURL($('listen').src);
+ $('listen').src=URL.createObjectURL(blob);
+ const ext={'audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg'}[mimeBase]||'webm';
+ $('dlraw').href=$('listen').src;$('dlraw').download='Melek-Tarif.'+ext;
+ $('dlwav').removeAttribute('href');
+ setUI('ready');
+ $('start').hidden=false;$('start').querySelector('span').textContent='Yeniden Kaydet';
+ let m=(msg?msg+' ':'')+'Kaydın hazır. Önce dinle, sonra gönder.';
+ if(clipFrames>10)m+=' Bazı yerler çok yüksek olabilir, dinleyip gerekirse yeniden kaydet.';
+ if(blob.size>MAX_BYTES){m='Kayıt 12 MB sınırını aştı. Daha kısa bir kayıt al.';$('send').hidden=true}
+ st(m,clipFrames>10||blob.size>MAX_BYTES?'warn':'');
+}
+
+/* ===== Gönderim ===== */
+function b64(b){return new Promise((ok,no)=>{const f=new FileReader();f.onerror=()=>no(f.error);f.onload=()=>ok(String(f.result).split(',')[1]);f.readAsDataURL(b)})}
+async function call(payload,ms){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||120000);
+ try{
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(payload),redirect:'follow',signal:c.signal});
+  if(!r.ok)throw Error('http '+r.status);
+  return await r.json();
+ }finally{clearTimeout(t)}
+}
+async function send(){
+ if(busy||!blob)return;
+ if(!key){st('Bugünkü tarif bağlantısından aç.','warn');return}
+ busy=true;$('send').disabled=true;$('start').disabled=true;$('prog').hidden=false;
+ st('Tarifin gönderiliyor. Lütfen bekle…');
+ let last='';
+ try{
+  const data=await b64(blob);
+  for(let a=1;a<=3;a+=1){
+   try{
+    const r=await call({op:'ses',key,id:sendId,mime:mimeBase,title:$('paste').hidden?(window.__title||''):'',data});
+    if(r&&r.ok&&r.bytes===blob.size){
+     const v=await call({op:'dogrula',key,id:sendId},30000);
+     if(v&&v.ok&&v.bytes===blob.size){await done(r.bytes);return}
+     last='Doğrulama alınamadı.';
+    }else if(r&&r.error){last=r.error;break}   // sunucu açık hata verdi: tekrar denemenin anlamı yok
+    else last='Sunucu eksik cevap verdi.';
+   }catch(e){last='İnternet bağlantısı kesildi.'}
+   if(a<3){st('Gönderilemedi, tekrar deniyorum ('+a+'/3)…','warn');await sleep(a*3000)}
+  }
+ }catch(e){last='Dosya hazırlanamadı.'}
+ fail(last);
+}
+async function done(bytes){
+ busy=false;$('prog').hidden=true;
+ $('send').hidden=true;$('listen').pause();$('alt').hidden=true;
+ await DB.clear().catch(()=>{});blob=null;
+ $('start').hidden=true;$('listen').hidden=true;
+ st('✓ Tarifin alındı, Melek. Teşekkürler! ('+Math.round(bytes/1024)+' KB)','ok');
+ $('hint').textContent='Bu ekranı kapatabilirsin.';
+}
+function fail(why){
+ busy=false;$('prog').hidden=true;$('send').disabled=false;$('start').disabled=false;
+ setUI('fail');$('start').hidden=false;$('send').querySelector('span').textContent='Tekrar Gönder';
+ st((why||'Gönderilemedi.')+' Kaydın bu telefonda duruyor. Tekrar dene, olmazsa .wav indirip WhatsApp’ta “Belge” olarak gönder.','warn');
+}
+
+/* ===== WAV dönüştürme (WhatsApp için) ===== */
+async function toWav(){
+ const buf=await blob.arrayBuffer();
+ const ac=new (window.AudioContext||window.webkitAudioContext)();
+ const dec=await ac.decodeAudioData(buf);ac.close();
+ const rate=24000,len=Math.ceil(dec.duration*rate);
+ const off=new OfflineAudioContext(1,len,rate),src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();
+ const pcm=(await off.startRendering()).getChannelData(0);
+ const out=new DataView(new ArrayBuffer(44+pcm.length*2));
+ const w=(o,s)=>{for(let i=0;i<s.length;i+=1)out.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');out.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,rate,true);out.setUint32(28,rate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,pcm.length*2,true);
+ for(let i=0;i<pcm.length;i+=1){const s=Math.max(-1,Math.min(1,pcm[i]));out.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+ return new Blob([out],{type:'audio/wav'});
+}
+$('dlwav').onclick=async e=>{
+ const a=$('dlwav');if(a.href&&a.href.startsWith('blob:'))return;
+ e.preventDefault();st('.wav hazırlanıyor…');
+ try{const w=await toWav();a.href=URL.createObjectURL(w);a.download='Melek-Tarif.wav';st('Hazır. İndir’e tekrar dokun, sonra WhatsApp’ta “Belge” olarak gönder.');}catch{st('.wav hazırlanamadı. “Ham dosya”yı kullan.','warn')}
+};
+
+/* ===== Kurtarma: yarım kalan kayıt ===== */
+async function recover(){
+ try{
+  const m=(await DB.all('meta')).find(x=>x[0]==='session');if(!m)return false;
+  const cs=await DB.all('chunks');if(!cs.length)return false;
+  if(Date.now()-m[1].started>86400000){await DB.clear();return false}
+  sessionId=m[1].id;mimeBase=(m[1].mime||'audio/webm').split(';')[0];
+  parts=cs.sort((a,b)=>a[0]<b[0]?-1:1).map(x=>x[1]);blob=new Blob(parts,{type:mimeBase});sendId=uuid();
+  showPreview(m[1].done?'Bekleyen bir kaydın var.':'Yarım kalan kaydın kurtarıldı.');return true;
+ }catch{return false}
+}
+
+/* ===== Metin yükleme ===== */
+async function loadText(){
+ if(LOCAL&&qs.get('demo')){window.__title='Deneme';tokenize(qs.get('demo'));return true}
+ if(!key){return false}
+ try{
+  const r=await call({op:'metin',key},30000);
+  if(r&&r.ok&&r.text){window.__title=r.title||'';tokenize(r.text);return true}
+  if(r&&r.error)st(r.error,'warn')
+ }catch{}
+ return false;
+}
+
+/* ===== Olaylar ===== */
+$('start').onclick=begin;
+$('pause').onclick=pauseResume;
+$('stop').onclick=()=>finish();
+$('send').onclick=send;
+$('wpm').oninput=()=>{$('wpmv').textContent=$('wpm').value;buildSchedule()};
+let fs=24;const setFs=n=>{fs=Math.max(18,Math.min(40,n));document.documentElement.style.setProperty('--fs',fs+'px')};
+$('fm').onclick=()=>setFs(fs-2);$('fp').onclick=()=>setFs(fs+2);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&state==='rec'){pauseResume();st('Ekran kapandı, kayıt duraklatıldı. Devam Et’e bas.','warn')}
+});
+addEventListener('beforeunload',e=>{if(state==='rec'||state==='pause'||(blob&&!busy)){e.preventDefault();e.returnValue=''}});
+
+(async()=>{
+ setUI('idle');
+ const rec2=await recover();
+ const ok=await loadText();
+ if(!ok){
+  $('paste').hidden=false;$('prompter').hidden=true;
+  if(!rec2)st(key?'Bugünün metni henüz hazır değil. Aşağıya yapıştırabilirsin.':'Bugünkü tarif bağlantısından aç.','warn');
+  $('paste').oninput=()=>{tokenize($('paste').value);$('start').disabled=!words.length};
+  $('start').disabled=true;
+ }else if(!rec2){st('Hazır olunca Kayda Başla’ya dokun. Okuma yazıyla birlikte akar.')}
+})();
+</script>
+</body>
+</html>
