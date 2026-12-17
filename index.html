@@ -55,6 +55,7 @@ header{gap:8px;white-space:nowrap}header strong,.headDate time{color:inherit;lin
 article .row>div{--ax:11px}
 article .row time{display:block;line-height:16px;margin:0 0 8px;padding-left:var(--ax)}
 article .row h3{margin:0 0 8px;line-height:20px;padding-left:var(--ax)}
+article.go{cursor:pointer}article.go:focus-visible{outline:3px solid #825235}
 article .row span{justify-content:flex-start;padding:4px 10px;width:fit-content;min-width:158px;white-space:nowrap}
 </style>
 <header><img src="logo-ref.jpg" alt=""><strong>I Am Hungry</strong><div class="headDate"><time id="currentDate"></time><button id="bell" aria-label="Bildirimler"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 4 1 5 2 7H3c1-2 2-3 2-7ZM10 20a2.4 2.4 0 0 0 4 0M12 2v1"/></svg></button></div></header>
@@ -94,7 +95,8 @@ el.querySelector('time').textContent=fmt(dt(x.day))+' · '+(x.live?'Yayımlandı
 el.querySelector('h3').textContent=x.title
 let tag=el.querySelector('span');tag.textContent=x.status;tag.className=x.live?'ok':x.status==='Tarif Bekleniyor'?'':'ready'
 tag.insertAdjacentHTML('afterbegin',icon(x.audio&&!x.live?mic:'M14.5 8A6.5 6.5 0 1 1 1.5 8a6.5 6.5 0 1 1 13 0'+(x.live?'M5 8l2 2 4-4':'M8 4.5V8l2.5 1.5')))
-if(x.links.length){let f=document.createElement('footer');for(let [n,u] of x.links){let l=document.createElement('a');l.href=u;l.textContent=n;let logo=new Image();logo.alt="";logo.src=logos[n];l.prepend(logo);f.append(l)}el.append(f)}
+if(x.links.length){let f=document.createElement('footer');for(let [n,u] of x.links){let l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.textContent=n;let logo=new Image();logo.alt="";logo.src=logos[n];l.prepend(logo);f.append(l)}el.append(f)}
+if(x.live&&x.links.length){let go=x.links[0][1];el.classList.add('go');el.tabIndex=0;el.setAttribute('role','link');el.setAttribute('aria-label',x.title+' · '+x.links[0][0]+' gönderisini aç');el.onclick=e=>{if(!e.target.closest('footer'))window.open(go,'_blank','noopener')};el.onkeydown=e=>{if(e.key==='Enter'&&e.target===el)window.open(go,'_blank','noopener')}}
 q('main').append(el);inkFix(el)
 }document.fonts.ready.then(()=>document.querySelectorAll('main article').forEach(inkFix))}
 function inkFix(a){/* tarih ve baslik: ilk harfin gercek murekkep kenari, durum dugmesindeki ikonla ayni eksende */
