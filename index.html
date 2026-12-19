@@ -95,7 +95,7 @@ el.querySelector('h3').textContent=x.title
 let tag=el.querySelector('span');tag.textContent=x.status;tag.className=x.live?'ok':x.status==='Tarif Bekleniyor'?'':'ready'
 tag.insertAdjacentHTML('afterbegin',icon(x.audio&&!x.live?mic:'M14.5 8A6.5 6.5 0 1 1 1.5 8a6.5 6.5 0 1 1 13 0'+(x.live?'M5 8l2 2 4-4':'M8 4.5V8l2.5 1.5')))
 if(x.links.length){let f=document.createElement('footer');for(let [n,u] of x.links){let l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.textContent=n;let logo=new Image();logo.alt="";logo.src=logos[n];l.prepend(logo);f.append(l)}el.append(f)}
-if(!x.live&&x.day===today&&x.status==='Tarif Bekleniyor')cardLink(el,'ses/',false)
+if(!x.live&&x.status==='Tarif Bekleniyor')cardLink(el,'ses/',false)
 if(x.live&&x.links.length)cardLink(el,x.links[0][1],true)
 q('main').append(el);inkFix(el)
 }document.fonts.ready.then(()=>document.querySelectorAll('main article').forEach(inkFix))}
