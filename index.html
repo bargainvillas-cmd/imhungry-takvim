@@ -89,8 +89,8 @@ if(!list.length&&mode===0){son=data.filter(x=>x.live&&x.day<=today).sort((p,r)=>
 q('main').innerHTML=son?'<p>Bugün için planlı tarif yok. Son yayınlanan tarif:</p>':list.length?'':'<p>Bu dönemde planlı tarif yok.</p>'
 for(let x of list){
 let el=document.createElement('article')
-el.innerHTML='<div class="row">'+(x.image?'<img src="ekmek-fon.png" alt="Ev ekmeği">':Object.hasOwn(dishPhotos,x.title)?'<img class="dp" alt="">':'<div class="symbol"><svg viewBox="0 0 32 32"><path d="'+(x.audio?'M12 7a4 4 0 018 0v10a4 4 0 01-8 0zM7 16a9 9 0 0018 0M16 25v4M12 29h8':'M4 19a12 12 0 0124 0zM2 23h28M16 7V4M14 4h4M9 15q1-3 4-4')+'"/></svg></div>')+'<div><time></time><h3></h3><span></span></div></div>'
-let dp=el.querySelector('img.dp');if(dp)dp.src=dishPhotos[x.title]
+el.innerHTML='<div class="row">'+(x.image?'<img src="ekmek-fon.png" alt="Ev ekmeği">':(Object.hasOwn(dishPhotos,x.title)||x.photo)?'<img class="dp" alt="">':'<div class="symbol"><svg viewBox="0 0 32 32"><path d="'+(x.audio?'M12 7a4 4 0 018 0v10a4 4 0 01-8 0zM7 16a9 9 0 0018 0M16 25v4M12 29h8':'M4 19a12 12 0 0124 0zM2 23h28M16 7V4M14 4h4M9 15q1-3 4-4')+'"/></svg></div>')+'<div><time></time><h3></h3><span></span></div></div>'
+let dp=el.querySelector('img.dp');if(dp)dp.src=dishPhotos[x.title]||x.photo
 el.querySelector('time').textContent=fmt(dt(x.day))+' · '+(x.live?'Yayımlandı':x.time.replace(':','.'))
 el.querySelector('h3').textContent=x.title
 let tag=el.querySelector('span');tag.textContent=x.status;tag.className=x.live?'ok':x.status==='Tarif Bekleniyor'?'':'ready'
@@ -123,8 +123,8 @@ function reminders(){
  dateNode.append(fmt(dt(x.day)));hourNode.append(x.time.replace(':','.'))
  line.querySelector('b').textContent=x.title
  line.querySelector('.state').textContent=x.status
- if(Object.hasOwn(dishPhotos,x.title)){
- let photo=new Image();photo.alt='';photo.src=dishPhotos[x.title];line.className='dish';line.prepend(photo)
+ if(Object.hasOwn(dishPhotos,x.title)||x.photo){
+ let photo=new Image();photo.alt='';photo.src=dishPhotos[x.title]||x.photo;line.className='dish';line.prepend(photo)
  }
  box.append(line)
  }
