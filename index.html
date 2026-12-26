@@ -148,7 +148,7 @@ async function sync(){
  let res=await fetch(BRIDGE,{method:'POST',body:k,cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
  if(!res.ok)throw Error()
  let r=await res.json()
- if(r.error==='yetkisiz'){try{localStorage.removeItem('ih_k');localStorage.removeItem('ih_c');localStorage.removeItem('ih_p')}catch{};q('#stamp').textContent='Özel bağlantı geçersiz. Yeni bağlantı isteyin.';return}
+ if(r.error==='yetkisiz'){q('#stamp').textContent=data.length?'Bağlantı doğrulanamadı · Son kayıt gösteriliyor':'Özel bağlantı geçersiz. Yeni bağlantı isteyin.';return}
  setSend()
  if(!Array.isArray(r.items))throw Error()
  try{localStorage.setItem('ih_c',JSON.stringify({items:r.items,stamp:r.stamp,day:r.day,voice:r.voice}))}catch(e){}
