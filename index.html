@@ -144,7 +144,7 @@ async function sync(){
  if(location.protocol==='file:')return
  let k=getKey()
  if(!k){q('#stamp').textContent='Özel takvim bağlantınızı açın.';return}
- if(!window.photosLoaded){window.photosLoaded=1;fetch(BRIDGE,{method:'POST',body:k+'|f',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer'}).then(x=>x.json()).then(j=>{if(j&&j.photos){Object.assign(dishPhotos,j.photos);try{localStorage.setItem('ih_p',JSON.stringify(j.photos))}catch(e){}try{show();upcoming();reminders()}catch(e){}}}).catch(()=>{window.photosLoaded=0})}
+ if(!window.photosLoaded||(Date.now()-window.photosAt>120000&&data.some(x=>!x.image&&!Object.hasOwn(dishPhotos,x.title)))){window.photosLoaded=1;window.photosAt=Date.now();fetch(BRIDGE,{method:'POST',body:k+'|f',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer'}).then(x=>x.json()).then(j=>{if(j&&j.photos){Object.assign(dishPhotos,j.photos);try{localStorage.setItem('ih_p',JSON.stringify(j.photos))}catch(e){}try{show();upcoming();reminders()}catch(e){}}}).catch(()=>{window.photosLoaded=0})}
  let res=await fetch(BRIDGE,{method:'POST',body:k,cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
  if(!res.ok)throw Error()
  let r=await res.json()
